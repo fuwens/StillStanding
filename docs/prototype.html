@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>偏偏不倒 · 关卡试玩</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111e;color:#eef7ff;font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:1160px;margin:auto;padding:28px 26px}header,.row,.toolbar,.steps{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:24px}
+p,h1,h2,h3{margin:0}h1{font-size:23px}h2{font-size:24px}h3{font-size:17px}.tag{letter-spacing:2px;font-size:11px;color:#79ebd2;font-weight:700}
+small,.muted{color:#a7bbd2;font-size:13px}button{font:inherit;border-radius:12px;padding:10px 15px;border:1px solid transparent;background:#21334a;color:inherit;cursor:pointer;font-weight:600;touch-action:manipulation}
+button:hover:not(:disabled){filter:brightness(1.16)}button:focus-visible{outline:3px solid #ffe18c;outline-offset:3px}button:disabled{opacity:.42;cursor:default}
+.main{background:#77f3ce;color:#071920}.steps{display:grid;grid-template-columns:repeat(6,1fr);margin-bottom:14px}
+.steps button{background:#121f31;text-align:left;padding:12px 14px;white-space:nowrap}.steps button[aria-pressed=true]{border-color:#71efcf;color:#79f9d8;background:#163338}
+.steps b{display:block;font:12px/1.8 ui-monospace,monospace;color:#87a8c1}
+.play{display:grid;grid-template-columns:210px minmax(0,1fr) 224px;min-height:440px;gap:12px}
+.side{background:linear-gradient(160deg,#16263c,#102033);border:1px solid #23354b;border-radius:20px;padding:21px 17px;display:flex;flex-direction:column;gap:14px}
+#goal{min-height:68px}#progress{font-size:28px;letter-spacing:-1px;font-weight:700;font-variant-numeric:tabular-nums}#message{color:#ffdc9e}
+hr{border:0;border-top:1px solid #34455a;width:100%;margin:0}.spacer{flex:1}
+#stage,#peek{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#253e5c,#101f33 75%);border-radius:20px}
+#stage{min-height:430px;touch-action:pan-y;cursor:grab}#stage:active{cursor:grabbing}
+#stage:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#b7edff24 .8px,transparent .95px);background-size:22px 22px;mask-image:linear-gradient(0deg,#0009,transparent 74%)}
+#peek{height:142px;border-radius:13px;background:#0c192a}
+#scene,#mini,.box,.world,.sideFace{position:absolute;transform-style:preserve-3d}
+#scene,#mini{inset:0;pointer-events:none;perspective:980px}
+.world{left:50%;top:50%;width:0;height:0}
+.box,.sideFace{top:0;left:0}.sideFace{backface-visibility:hidden;border-radius:2px;box-shadow:inset 0 1px #ffffff4a,inset 0 -1px #0003}
+.fr{display:flex;align-items:center;gap:4px;padding-left:10%}.fr i{height:5px;width:5px;background:#ffffffc9;border-radius:50%}
+#stage-info,#angle{position:absolute;top:14px;font-size:13px;color:#d5e9ff;pointer-events:none}#stage-info{left:17px}#angle{right:17px}
+#toolbar{justify-content:center;margin:16px 0 12px}#drop{min-width:128px}footer{text-align:center}
+#detail{font-size:14px;color:#b3c9df}.tiny{color:#86a4bb;font-size:12px}#goal,#message,#detail{overflow-wrap:anywhere}
+@media(max-width:900px){.play{grid-template-columns:165px minmax(0,1fr) 174px}.side{padding:14px 12px;gap:10px}main{padding:16px}.steps button{padding:9px}.steps{gap:6px}.steps b{font-size:11px}h2{font-size:21px}}
+@media(max-width:730px){.steps{grid-template-columns:repeat(3,1fr)}.steps b{display:inline;margin-right:6px}.play{grid-template-columns:minmax(0,1fr) 126px;gap:6px}.left{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;align-items:center}.left .tag,.left hr,.left .spacer,.left .tiny{display:none}#goal{min-height:0;font-size:13px}#progress{font-size:17px}#message{font-size:13px}#stage{min-height:300px}#stage-info,#angle{font-size:11px;top:8px}#stage-info{left:9px}#angle{right:8px}.side{padding:10px}#peek{height:94px}h2,h3{font-size:16px}#detail{font-size:12px}button{padding:9px 10px;font-size:13px;min-height:44px}header{margin-bottom:12px}main{padding:10px}#toolbar{gap:5px}#drop{min-width:95px}.toolbar button{flex:auto}.steps button{padding:5px;font-size:12px}.tag{letter-spacing:1px}footer{font-size:12px}}
+</style>
+<main>
+<header><div><p class="tag">STILL STANDING</p><h1>偏偏不倒　关卡试玩</h1></div><div class="row"><button id="bonus">加演 · 救回第九层</button><button id="restart">重试</button></div></header>
+<nav class="steps" id="steps" aria-label="选择关卡"></nav>
+<section class="play">
+<aside class="side left">
+<p class="tag" id="chapter"></p><h2 id="title"></h2><p id="goal"></p><hr><div id="progress"></div><p id="message" role="status"></p><div class="spacer"></div><p class="tiny">保留完整积木。倾覆后可重试本关，预搭部分会恢复。</p>
+</aside>
+<div id="stage"><div id="scene"><div id="world" class="world"></div></div><span id="stage-info"></span><span id="angle"></span></div>
+<aside class="side">
+<p class="tag" id="nextLabel">下一块</p><div id="peek"><div id="mini"><div id="miniWorld" class="world"></div></div></div>
+<h3 id="nextFace"></h3><p id="detail"></p><div class="spacer"></div><button id="swap" hidden>换方墩</button><small id="advice"></small>
+</aside>
+</section>
+<div id="toolbar" class="toolbar"><button id="left">左转</button><button id="reset">回正</button><button id="right">右转</button><button id="rotate">转块 90°</button><button class="main" id="drop">落下</button><button id="pause">暂停</button></div>
+<footer class="muted">空格落下　·　← → 转塔　·　R 转块　·　可拖动塔身观察</footer>
+</main>
+<script id="levels" type="application/json">
+[
+{"title":"第一座塔","chapter":"01 / 落下","goal":"从底座开始，搭稳 3 层。","hint":"按空格或点「落下」。错过一次，可以等它回来。","speed":[16,-20,23],"seed":[],"steps":["BX","BX","SZ"]},
+{"title":"侧身看","chapter":"02 / 观察","goal":"搭稳 4 层，试试从侧面看前后移动。","hint":"转塔只改变视角，积木会继续移动。","speed":[-21,25,24,-29],"seed":[],"steps":["BX","HZ","SX","BZ"]},
+{"title":"横梁试载","chapter":"03 / 朝向","goal":"铺好两层。方墩随后落在横梁中心前方 16 cm。","hint":"底座的三点标记朝前。转塔时，试载方向也会一起转。","speed":[-25,33],"seed":[],"steps":["BZ","HR"],"load":16},
+{"title":"够到云线","chapter":"04 / 选择","goal":"用 4 块搭到至少 44 cm。最后两手可换一次方墩。","hint":"塔高不计底座。换块会替换正在移动的积木。","speed":[28,-32,-30,36],"seed":[],"steps":["BF","DZ","HR","PX"],"target":44,"swapFrom":3},
+{"title":"扶住偏塔","chapter":"05 / 配重","goal":"已有 3 层。用一块方墩让整塔站稳。","hint":"先观察下面几层。允许多等几次往返。","speed":[-34],"seed":[["P",0,0,0],["B",4,0,0],["H",21,0,0]],"steps":["SL"]},
+{"title":"封顶验收","chapter":"06 / 综合","goal":"接手偏塔，再搭 5 块。最后一块横梁要通过前方 16 cm 试载。","hint":"试载方墩自动放下，计入第 9 层。","speed":[-35,37,-34,40,-43],"seed":[["P",0,0,0],["B",4,0,0],["H",21,0,0]],"steps":["SX","BZ","PF","DR","HZ"],"load":16},
+{"title":"救回第九层","chapter":"加演 / 接管","goal":"接手演示倒塌前的 8 层，用一块平箱改写结局。","hint":"原演示最后一块向前偏了 8.5 cm。","speed":[29],"seed":[["B",0,0,0],["H",4.5,0,1],["S",4.5,-6.5,0],["P",-1,-6.5,0],["B",-1,-2.5,0],["H",3.8,-2.5,0],["D",3.8,6.4,0],["P",9.3,6.4,0]],"steps":["BZ"]}
+]
+</script>
+<script>
+const $=id=>document.getElementById(id),levels=JSON.parse($('levels').textContent);
+const types={
+ A:['底座','#374d69',[[46,34,10]]],
+ B:['平箱','#489dff',[[36,30,9]]], H:['横梁','#21d5be',[[44,22,6]]],
+ S:['方墩','#ffca42',[[26,26,16]]],P:['台座','#ad80ff',[[36,30,4],[24,22,7]]],
+ D:['展台','#ff9145',[[24,22,8],[36,30,5]]]
+};
+function piece(id,x=0,z=0,r=0){
+ const [name,color,parts]=types[id],w=parts.map(([a,b,h])=>r%2?[b,a,h]:[a,b,h]);
+ return {id,x,z,r,name,color,parts:w,foot:w[0],top:w[w.length-1],h:w.reduce((n,p)=>n+p[2],0),m:w.reduce((n,p)=>n+p[0]*p[1]*p[2],0)};
+}
+function fault(t){
+ let sx=0,sz=0,mass=0,worst=null;
+ for(let i=t.length-1;i>0;i--){
+  const a=t[i],b=t[i-1];mass+=a.m;sx+=a.x*a.m;sz+=a.z*a.m;
+  const l=Math.max(a.x-a.foot[0]/2,b.x-b.top[0]/2),r=Math.min(a.x+a.foot[0]/2,b.x+b.top[0]/2);
+  const k=Math.max(a.z-a.foot[1]/2,b.z-b.top[1]/2),f=Math.min(a.z+a.foot[1]/2,b.z+b.top[1]/2);
+  const gaps=[sx/mass-l,r-sx/mass,sz/mass-k,f-sz/mass],margin=Math.min(...gaps);
+  if(margin<=.001&&(!worst||margin<worst.margin)){
+   worst={layer:i,margin,side:['左','右','后','前'][gaps.indexOf(margin)],miss:l>=r||k>=f};
+   if(i===t.length-1)return worst;
+  }
+ }
+ return worst;
+}
+function el(cls,parent){const e=document.createElement('div');e.className=cls;parent.appendChild(e);return e}
+function model(p,parent,s){
+ const group=el('box',parent);let y=0;
+ p.parts.forEach(([w,d,h],i)=>{
+  w*=s;d*=s;h*=s;
+  const box=el('box',group);box.style.transform='translateY('+(-y-h/2)+'px)';y+=h;
+  function panel(w,h,t,shade,front=false){
+   const e=el('sideFace'+(front?' fr':''),box);
+   Object.assign(e.style,{width:w+'px',height:h+'px',left:-w/2+'px',top:-h/2+'px',transform:t,background:shade});
+   if(front&&i===p.parts.length-1)e.innerHTML='<i></i><i></i><i></i>';
+  }
+  const front='linear-gradient(165deg,color-mix(in srgb,'+p.color+' 75%,white),'+p.color+' 55%,color-mix(in srgb,'+p.color+' 84%,black))';
+  for(const n of [-1,1]){
+   panel(w,h,'rotateY('+(n>0?0:180)+'deg) translateZ('+d/2+'px)',front,n>0);
+   panel(d,h,'rotateY('+n*90+'deg) translateZ('+w/2+'px)','color-mix(in srgb,'+p.color+' 72%,black)');
+   panel(w,d,'rotateX('+n*90+'deg) translateZ('+h/2+'px)',n>0?(p.id==='A'?'#e3c783':'color-mix(in srgb,'+p.color+' 61%,white)'):'color-mix(in srgb,'+p.color+' 55%,black)');
+  }
+ });
+ return group;
+}
+let index=0,level,tower,n,rot,angle,phase,swapped,elapsed,stageScale,mover,last=0,remaining=0,bad,clear=false;
+const world=$('world'),mini=$('miniWorld'),stage=$('stage');
+function tall(){return tower.reduce((h,p)=>h+p.h,0)}
+// Signed speed indicates the starting end. Coordinates are relative to the turntable.
+const tracks={
+ X:[1,0,27,'左右'], Z:[0,1,27,'前后'],
+ R:[Math.SQRT1_2,-Math.SQRT1_2,34,'左前 ↔ 右后'],
+ F:[Math.SQRT1_2,Math.SQRT1_2,34,'左后 ↔ 右前'],
+ L:[Math.sqrt(3)/2,-.5,31,'左前 ↔ 右后']
+};
+function current(){
+ if(n>=level.steps.length)return null;
+ const code=level.steps[n],p=tower[tower.length-1],speed=level.speed[n];
+ const [dx,dz,travel]=tracks[code[1]];
+ const u=elapsed*Math.abs(speed)/travel%4,off=travel*(1-Math.abs(u-2))*Math.sign(speed);
+ return piece(swapped===n?'S':code[0],p.x+dx*off,p.z+dz*off,rot);
+}
+function pose(node,p,h,s){node.style.transform='translate3d('+p.x*s+'px,'+(-h*s)+'px,'+p.z*s+'px)'}
+function aim(){
+ world.style.transform='translateY('+stage.clientHeight*.325+'px) rotateX(-14deg) rotateY('+angle+'deg)';
+ $('angle').textContent=Math.round(angle)+'°';
+}
+function draw(){
+ world.replaceChildren();
+ const p=current(),height=tall()+(p&&phase!=='end'?p.h+7.2:0);
+ const totalHeight=10+level.seed.reduce((sum,a)=>sum+piece(...a).h,0)
+   +level.steps.reduce((sum,c)=>sum+piece(c[0]).h,0)+(level.load?16:level.swapFrom?10:0);
+ stageScale=Math.min(stage.clientWidth/(level.seed.length?134:114),stage.clientHeight*.68/Math.max(62,height,Math.min(74,totalHeight+7.2)),5);
+ let y=0;
+ for(const a of tower){pose(model(a,world,stageScale),a,y,stageScale);y+=a.h}
+ mover=null;
+ if(p&&phase!=='end'&&phase!=='load'){mover=model(p,world,stageScale);pose(mover,p,y+7.2,stageScale)}
+ aim();
+}
+function next(){
+ if(phase==='end')return null;
+ if(phase==='load')return piece('S');
+ const code=level.steps[n+1];
+ return code?piece(code[0]):level.load?piece('S'):null;
+}
+function review(){
+ if(clear)return index===5?'封顶成功。接下来试试救回演示里的塔。':index===6?'你改写了演示的结局。':'可重试或切换关卡。';
+ if(!bad)return '可在第 3 或第 4 手使用换块。';
+ if(level.load && n===level.steps.length && tower.length===level.seed.length+n+2){
+   if(bad.layer===tower.length-1)return '方墩越过横梁边缘。试试改变横梁长边的方向。';
+   return '横梁接住了方墩，但下层承受不住新增的重量。';
+ }
+ if((index===4||index===5) && n===1 && bad.layer===2)return '方墩压住了横梁。第二层仍向右偏，试着把重量往反方向移。';
+ if(index===6 && bad.layer===7)return '第九块改变了第七层以上的合重心。转到侧面看看。';
+ return bad.miss?'两块没有接触，等下一次往返。':'落点已定格，可以转塔查看。方向按底座正面计算。';
+}
+function display(){
+ const p=current(),q=next(),end=phase==='end',live=phase==='move';
+ const stable=tower.length-1-(bad?1:0),built=tall()-10-(bad?tower[tower.length-1].h:0);
+ $('title').textContent=level.title;$('chapter').textContent=level.chapter;$('goal').textContent=level.goal;
+ $('progress').textContent=level.target?built+' / '+level.target+' cm':stable+' / '+(level.seed.length+level.steps.length+(level.load?1:0))+' 层';
+ $('message').textContent=end?(clear?'验收通过':bad?(bad.miss?'积木落空':'第 '+bad.layer+' 层失衡，重心偏'+bad.side):'高度不足，还差 '+(level.target-tall()+10)+' cm'):phase==='load'?'正在试载':phase==='pause'?'已暂停':n?'已落稳 '+n+' 块':'准备落下';
+ $('stage-info').textContent=end?(clear?'通关':'复盘'):phase==='load'?'方墩试载':p.name+' · '+tracks[level.steps[n][1]][3];
+ $('advice').textContent=end?review():level.hint;
+ $('pause').hidden=end||phase==='pause'||phase==='load';
+ $('rotate').disabled=!live||!p||p.id==='S';
+ $('swap').hidden=!level.swapFrom||n+1<level.swapFrom||end;
+ $('swap').disabled=!live||swapped!==null;
+ $('swap').textContent=swapped===null?'当前块换方墩':'换块已用';
+ $('drop').disabled=phase==='load';
+ $('drop').textContent=end?(clear&&index<6?(index===5?'救回第九层':'下一关'):'再试一次'):phase==='pause'?'继续':phase==='load'?'自动试载中':'落下';
+ $('nextLabel').textContent=end?'本关结果':q?(n+1>=level.steps.length?'自动试载':'下一块'):'收尾';
+ mini.replaceChildren();
+ const sample=end?tower[tower.length-1]:q||p;
+ if(sample){
+  const scale=Math.min($('peek').clientWidth/62,$('peek').clientHeight/43);
+  mini.style.transform='rotateX(-21deg) rotateY(31deg)';
+  pose(model(sample,mini,scale),{x:0,z:0},-sample.h/2,scale);
+ }
+ $('nextFace').textContent=end?(clear?'搭建完成':'最后一块 · '+sample.name):q?q.name:'最后一块 · '+p.name;
+ $('detail').textContent=end?'落稳高度 '+built+' cm':q&&n+1>=level.steps.length?'横梁中心前方 16 cm':sample?'高 '+sample.h+' cm · 顶面 '+sample.top[0]+' × '+sample.top[1]+' cm':'';
+ [...$('steps').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ $('bonus').setAttribute('aria-pressed',String(index===6));
+ draw();
+}
+function begin(i){
+ index=i;level=levels[i];tower=[piece('A'),...level.seed.map(v=>piece(...v))];phase='move';
+ n=rot=angle=elapsed=remaining=0;swapped=bad=null;clear=false;display();
+}
+function end(){
+ phase='end';clear=!bad&&(!level.target||tall()-10>=level.target);display();
+}
+function drop(){
+ if(phase==='end'){begin(clear&&index<6?index+1:index);return}
+ if(phase==='pause'){toggle();return}
+ if(phase!=='move')return;
+ tower.push(current());bad=fault(tower);n++;elapsed=rot=0;
+ if(bad){end();return}
+ if(n===level.steps.length){
+  if(!level.load){end();return}
+  remaining=1.35;phase='load';
+ }
+ display();
+}
+function toggle(){if(phase==='move'||phase==='pause'){phase=phase==='move'?'pause':'move';display()}}
+function orbit(delta){angle=(angle+delta)%360;aim()}
+function rotate(){if(!$('rotate').disabled){rot=(rot+1)%4;display()}}
+levels.slice(0,6).forEach((l,i)=>{
+ const b=document.createElement('button');b.innerHTML='<b>0'+(i+1)+'</b>'+l.title;b.onclick=()=>begin(i);$('steps').appendChild(b)
+});
+$('bonus').onclick=()=>begin(6);$('restart').onclick=()=>begin(index);$('rotate').onclick=rotate;
+$('left').onclick=()=>orbit(-45);$('right').onclick=()=>orbit(45);$('reset').onclick=()=>orbit(-angle);
+$('pause').onclick=toggle;$('drop').onclick=drop;
+$('swap').onclick=()=>{if(!$('swap').disabled&&!$('swap').hidden){swapped=n;rot=0;display()}};
+let drag;
+stage.onpointerdown=e=>{drag=e.clientX;stage.setPointerCapture(e.pointerId)};
+stage.onpointermove=e=>{if(drag!=null){orbit((e.clientX-drag)*.55);drag=e.clientX}};
+stage.onlostpointercapture=stage.onpointercancel=stage.onpointerup=()=>drag=null;
+document.addEventListener('keydown',e=>{
+ if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.code==='Space'){e.preventDefault();drop()}
+ if(e.code==='ArrowLeft')orbit(-45);if(e.code==='ArrowRight')orbit(45);if(e.code==='KeyR')rotate();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='move')toggle()});
+function frame(time){
+ const dt=Math.min(.08,(time-last)/1000);last=time;
+ if(phase==='move'){
+  elapsed+=dt;pose(mover,current(),tall()+7.2,stageScale)
+ }else if(phase==='load'){
+  remaining-=dt;
+  if(remaining<=0){
+   const a=tower[tower.length-1];tower.push(piece('S',a.x,a.z+level.load));bad=fault(tower);end()
+  }
+ }
+ requestAnimationFrame(frame)
+}
+function openLevel(){
+ const i=Number(window.location.hash.slice(1))-1;
+ begin(Number.isInteger(i)&&levels[i]?i:0);
+}
+openLevel();window.addEventListener('hashchange',openLevel);window.addEventListener('resize',display);requestAnimationFrame(frame);
+</script>
+</html>

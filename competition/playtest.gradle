@@ -1,0 +1,7 @@
+allprojects { p ->
+    p.pluginManager.withPlugin('com.android.application') {
+        p.androidComponents.finalizeDsl { dsl ->
+            dsl.buildTypes.getByName("release").signingConfig = dsl.signingConfigs.getByName("debug")
+        }
+    }
+}
