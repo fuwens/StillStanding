@@ -22,7 +22,7 @@
 
 ## 构建和运行
 
-版本 1.2.2（5），包名 `com.example.myspatial`。使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。请使用支持 PICO OS 6 Spatial 的设备或对应模拟器，Android API 35，arm64-v8a。推荐使用手柄。
+版本 1.2.2（5），包名 `io.github.fuwens.stillstanding`。使用 Kotlin、Compose 和 PICO Spatial SDK 6.3.4。请使用支持 PICO OS 6 Spatial 的设备或对应模拟器，Android API 35，arm64-v8a。推荐使用手柄。
 
 准备 JDK 21、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `ANDROID_HOME` 或在本地 `local.properties` 指定 `sdk.dir`。首次构建需要联网下载 Gradle 和依赖。在仓库根目录执行以下命令。
 
@@ -35,14 +35,14 @@
 ```sh
 pico-cli device list
 pico-cli app install app/build/outputs/apk/debug/app-debug.apk --replace --device "设备ID"
-pico-cli app launch com.example.myspatial --device "设备ID"
+pico-cli app launch io.github.fuwens.stillstanding --device "设备ID"
 ```
 
 构建本机签名的 Release 试玩版可执行 `./gradlew --init-script competition/playtest.gradle :app:assembleRelease`。该配置使用构建机器的 Android 开发证书，仓库不含密钥。不同证书签名的安装包无法直接覆盖安装，卸载会清除本机进度。
 
 ## 工程导航
 
-主要 Kotlin 源码位于 [app/src/main/java/com/example/myspatial](app/src/main/java/com/example/myspatial)。
+主要 Kotlin 源码位于 [app/src/main/java/io/github/fuwens/stillstanding](app/src/main/java/io/github/fuwens/stillstanding)。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -58,4 +58,4 @@ pico-cli app launch com.example.myspatial --device "设备ID"
 
 将积木拆成同密度的长方体，按体积计算质量。逐层求出上方积木的合重心，将它投影到上下两块相接的平面。投影只要在某一层压线或越界，该层就可能先失稳。判定完成后，由 PICO 刚体模拟重力和碰撞，重放时碎落轨迹可能略有不同。积木保持完整，不裁切伸出部分。
 
-调整关卡可从 [Challenges.kt](app/src/main/java/com/example/myspatial/domain/model/Challenges.kt) 入手。修改后运行 [ChallengeTest](app/src/test/java/com/example/myspatial/ChallengeTest.kt) 和 [MovementTest](app/src/test/java/com/example/myspatial/MovementTest.kt)，检查轨迹、试载和参考解。
+调整关卡可从 [Challenges.kt](app/src/main/java/io/github/fuwens/stillstanding/domain/model/Challenges.kt) 入手。修改后运行 [ChallengeTest](app/src/test/java/io/github/fuwens/stillstanding/ChallengeTest.kt) 和 [MovementTest](app/src/test/java/io/github/fuwens/stillstanding/MovementTest.kt)，检查轨迹、试载和参考解。

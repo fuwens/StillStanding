@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.myspatial"
+    namespace = "io.github.fuwens.stillstanding"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.myspatial"
+        applicationId = "io.github.fuwens.stillstanding"
         minSdk = 35
         targetSdk = 35
         versionCode = 5
